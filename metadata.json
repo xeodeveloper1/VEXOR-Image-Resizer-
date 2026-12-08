@@ -1,0 +1,6 @@
+{
+  "name": "Vexor Company Suite",
+  "description": "Professional Vexor File & Image Processing Suite with Scale, Precision Dimensions, and Preset Management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
