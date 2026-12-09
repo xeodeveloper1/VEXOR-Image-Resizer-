@@ -28,13 +28,16 @@ jobs:
       - name: Install dependencies and build web app
         run: |
           npm install --legacy-peer-deps       
-          mkdir -p src services components
+           mkdir -p src services components scanner
+
           [ -f "main.tsx" ] && [ ! -f "src/main.tsx" ] && cp main.tsx src/main.tsx
           [ -f "App.tsx" ] && [ ! -f "src/App.tsx" ] && cp App.tsx src/App.tsx
           [ -f "billingService.ts" ] && cp billingService.ts services/billingService.ts
           [ -f "adService.ts" ] && cp adService.ts services/adService.ts
-          [ -f "BannerAdSlot.tsx" ] && cp BannerAdSlot.tsx components/BannerAdSlot.tsx
-          [ -f "scannerEngine.ts" ] && cp scannerEngine.ts services/scannerEngine.ts
+          [ -f "BannerAdSlot.tsx" ] && cp BannerAdSlot.tsx components/BannerAdSlot.tsx[ -f "scannerEngine.ts" ] && cp scannerEngine.ts scanner/scannerEngine.ts
+          
+          [ -f "scannerEngine.ts" ] && cp scannerEngine.ts scanner/scannerEngine.ts
+
 
           npm run build
 
