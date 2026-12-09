@@ -52,7 +52,8 @@ jobs:
           mkdir -p android/app
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/vexor-upload-key.jks
                   cat << 'EOF' > android/sign.js
-        const fs = require("fs");
+                  import fs from "fs";
+          
         const p = "android/app/build.gradle";
         let g = fs.readFileSync(p, "utf8");
                   const block = [
