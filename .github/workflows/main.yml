@@ -38,6 +38,17 @@ jobs:
           
           [ -f "scannerEngine.ts" ] && cp scannerEngine.ts scanner/scannerEngine.ts
 
+          mkdir -p src/components components
+          cat << 'EOF' > src/components/BannerAdSlot.tsx
+          import React from 'react';
+
+          export const BannerAdSlot: React.FC<{ className?: string }> = ({ className = '' }) => {
+            return null;
+          };
+
+          export default BannerAdSlot;
+          EOF
+          cp src/components/BannerAdSlot.tsx components/BannerAdSlot.tsx
 
           npm run build
 
