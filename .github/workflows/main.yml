@@ -76,20 +76,21 @@ jobs:
         
               printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/vexor-upload-key.jks
       
-                node - << 'EOF'
+                        node -e '
         const fs = require("fs");
         const gradlePath = "android/app/build.gradle";
         let gradle = fs.readFileSync(gradlePath, "utf8");
 
-        const signingBlock = `
-    signingConfigs {
-        release {
-            storeFile file("vexor-upload-key.jks")
-            storePassword System.getenv("KEYSTORE_PASSWORD")
-            keyAlias System.getenv("KEY_ALIAS")
-            keyPassword System.getenv("KEY_PASSWORD")
-        }
-    }`;
+        const signingBlock = [
+          "    signingConfigs {",
+          "        release {",
+          "            storeFile file(\"vexor-upload-key.jks\")",
+          "            storePassword System.getenv(\"KEYSTORE_PASSWORD\")",
+          "            keyAlias System.getenv(\"KEY_ALIAS\")",
+          "            keyPassword System.getenv(\"KEY_PASSWORD\")",
+          "        }",
+          "    }"
+        ].join("\n");
 
         if (!gradle.includes("signingConfigs {")) {
           gradle = gradle.replace(/buildTypes\s*\{/, signingBlock + "\n\n    buildTypes {");
@@ -101,8 +102,7 @@ jobs:
         );
 
         fs.writeFileSync(gradlePath, gradle, "utf8");
-        EOF
-        
+        '
 
       - name: Build Android App Bundle (AAB)
         env:
