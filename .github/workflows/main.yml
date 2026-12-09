@@ -72,7 +72,9 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          mkdir -p android/app
+          mkdir -p android/app 
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | wc -c
+
               printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/vexor-upload-key.jks
               
           node -e '
