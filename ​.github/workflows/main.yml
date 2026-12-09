@@ -55,15 +55,17 @@ jobs:
         const fs = require("fs");
         const p = "android/app/build.gradle";
         let g = fs.readFileSync(p, "utf8");
-        const block = `
-    signingConfigs {
-        release {
-            storeFile file("vexor-upload-key.jks")
-            storePassword System.getenv("KEYSTORE_PASSWORD")
-            keyAlias System.getenv("KEY_ALIAS")
-            keyPassword System.getenv("KEY_PASSWORD")
-        }
-    }`;
+                  const block = [
+            "    signingConfigs {",
+            "        release {",
+            "            storeFile file(\"vexor-upload-key.jks\")",
+            "            storePassword System.getenv(\"KEYSTORE_PASSWORD\")",
+            "            keyAlias System.getenv(\"KEY_ALIAS\")",
+            "            keyPassword System.getenv(\"KEY_PASSWORD\")",
+            "        }",
+            "    }"
+          ].join("\n");
+          
         if (!g.includes("signingConfigs {")) {
           g = g.replace(/buildTypes\s*\{/, block + "\n\n    buildTypes {");
         }
