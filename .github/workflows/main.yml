@@ -73,7 +73,8 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           mkdir -p android/app
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/vexor-upload-key.jks
+              printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/vexor-upload-key.jks
+              
           node -e '
             const fs = require("fs");
             const gradlePath = "android/app/build.gradle";
