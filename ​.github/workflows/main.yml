@@ -28,6 +28,9 @@ jobs:
       - name: Install dependencies and build web app
         run: |
           npm install --legacy-peer-deps
+          mkdir -p src
+          [ -f "main.tsx" ] && [ ! -f "src/main.tsx" ] && cp main.tsx src/main.tsx
+          [ -f "App.tsx" ] && [ ! -f "src/App.tsx" ] && cp App.tsx src/App.tsx
           npm run build
 
       - name: Setup Capacitor Android
