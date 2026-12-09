@@ -56,7 +56,15 @@ jobs:
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           if [ ! -d "android" ]; then
-            npx cap init "VEXOR Image Resizer" "com.vexor.imageresizer" --web-dir=dist
+            npx cap init "VEXOR Image Resizer" "com.vexor.imageresizer" --web-dir=dist             rm -f capacitor.config.ts capacitor.config.mts capacitor.config.cts
+            cat << 'EOF' > capacitor.config.json
+            {
+              "appId": "com.vexor.imageresizer",
+              "appName": "VEXOR Image Resizer",
+              "webDir": "dist"
+            }
+            EOF
+
             npx cap add android
           fi
           npx cap sync android
