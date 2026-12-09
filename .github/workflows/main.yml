@@ -76,32 +76,29 @@ jobs:
         
               printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/vexor-upload-key.jks
       
-                        node -e '
-        const fs = require("fs");
-        const gradlePath = "android/app/build.gradle";
-        let gradle = fs.readFileSync(gradlePath, "utf8");
-
-        const signingBlock = [
-          "    signingConfigs {",
-          "        release {",
-          "            storeFile file(\"vexor-upload-key.jks\")",
-          "            storePassword System.getenv(\"KEYSTORE_PASSWORD\")",
-          "            keyAlias System.getenv(\"KEY_ALIAS\")",
-          "            keyPassword System.getenv(\"KEY_PASSWORD\")",
-          "        }",
-          "    }"
-        ].join("\n");
-
-        if (!gradle.includes("signingConfigs {")) {
-          gradle = gradle.replace(/buildTypes\s*\{/, signingBlock + "\n\n    buildTypes {");
+                                  cat << 'EOF' > android/sign.js
+          const fs = require("fs");
+          const p = "android/app/build.gradle";
+          let g = fs.readFileSync(p, "utf8");
+          const block = `    signingConfigs {
+        release {
+            storeFile file("vexor-upload-key.jks")
+            storePassword System.getenv("KEYSTORE_PASSWORD")
+            keyAlias System.getenv("KEY_ALIAS")
+            keyPassword System.getenv("KEY_PASSWORD")
         }
-
-        gradle = gradle.replace(
-          /(buildTypes\s*\{[\s\S]*?release\s*\{)([\s\S]*?)(\n\s*\})/,
-          "$1$2\n                signingConfig signingConfigs.release$3"
-        );
-
-        fs.writeFileSync(gradlePath, gradle, "utf8");
+    }`;
+          if (!g.includes("signingConfigs {")) {
+            g = g.replace(/buildTypes\s*\{/, block + "\n\n    buildTypes {");
+          }
+          g = g.replace(
+            /(buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?)(\n\s*\})/,
+            "$1\n            signingConfig signingConfigs.release$2"
+          );
+          fs.writeFileSync(p, g, "utf8");
+          EOF
+          node android/sign.js
+          
         '
 
       - name: Build Android App Bundle (AAB)
