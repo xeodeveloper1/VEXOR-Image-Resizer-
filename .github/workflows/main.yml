@@ -58,7 +58,7 @@ jobs:
             rm -f capacitor.config.ts capacitor.config.mts capacitor.config.cts
             cat << 'EOF' > capacitor.config.json
           {
-            "appId": "com.vexor.imageresizer",
+            "appId": "com.xeodeveloper.vexorimageresizer",
             "appName": "VEXOR Image Resizer",
             "webDir": "dist"
           }
@@ -80,6 +80,7 @@ jobs:
           const fs = require("fs");
           const p = "android/app/build.gradle";
           let g = fs.readFileSync(p, "utf8");
+          g = g.replace(/applicationId\s+"[^"]+"/, 'applicationId "com.xeodeveloper.vexorimageresizer"');
           g = g.replace(/minSdkVersion\s+\d+/, "minSdkVersion 24");
           g = g.replace(/versionCode\s+\d+/, "versionCode 21");
           g = g.replace(/versionName\s+"[^"]+"/, 'versionName "2.1"');
