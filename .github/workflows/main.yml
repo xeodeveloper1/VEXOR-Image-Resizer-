@@ -85,14 +85,32 @@ jobs:
           g = g.replace(/namespace\s+"[^"]+"/, `namespace "${pkg}"`);
           g = g.replace(/applicationId\s+"[^"]+"/, `applicationId "${pkg}"`);
           g = g.replace(/minSdkVersion\s+\d+/, "minSdkVersion 24");
-          g = g.replace(/versionCode\s+\d+/, "versionCode 21");
+          g = g.replace(/compileSdk\s+\d+/, "compileSdk 36");
+          g = g.replace(/compileSdkVersion\s+\d+/, "compileSdkVersion 36");
+          g = g.replace(/targetSdk\s+\d+/, "targetSdk 36");
+          g = g.replace(/targetSdkVersion\s+\d+/, "targetSdkVersion 36");
+          g = g.replace(/versionCode\s+\d+/, "versionCode 22");
           g = g.replace(/versionName\s+"[^"]+"/, 'versionName "2.1"');
 
           const vPath = "android/variables.gradle";
           if (fs.existsSync(vPath)) {
             let v = fs.readFileSync(vPath, "utf8");
             v = v.replace(/minSdkVersion\s*=\s*\d+/, "minSdkVersion = 24");
+            v = v.replace(/compileSdkVersion\s*=\s*\d+/, "compileSdkVersion = 36");
+            v = v.replace(/targetSdkVersion\s*=\s*\d+/, "targetSdkVersion = 36");
             fs.writeFileSync(vPath, v, "utf8");
+          }
+
+          const mPath = "android/app/src/main/AndroidManifest.xml";
+          if (fs.existsSync(mPath)) {
+            let m = fs.readFileSync(mPath, "utf8");
+            if (!m.includes("com.google.android.gms.permission.AD_ID")) {
+              m = m.replace(
+                /<manifest([^>]*)>/,
+                '<manifest$1>\n    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />'
+              );
+              fs.writeFileSync(mPath, m, "utf8");
+            }
           }
 
           const javaRoot = "android/app/src/main/java";
@@ -159,4 +177,3 @@ jobs:
         with:
           name: vexor-release-aab
           path: android/app/build/outputs/bundle/release/*.aab
-          
