@@ -111,7 +111,6 @@ steps:
           cd android
           chmod +x gradlew 
           cat << 'EOF' >> app/build.gradle
-
           configurations.all {
     exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
     exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
