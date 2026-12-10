@@ -5,10 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
-  jobs:
+
+jobs:
   build:
-runs-on: ubuntu-latest
-steps:
+    runs-on: ubuntu-latest
+    steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
@@ -16,11 +17,12 @@ steps:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.14.1
-          
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -29,17 +31,13 @@ steps:
 
       - name: Install dependencies and build web app
         run: |
-          npm install --legacy-peer-deps       
-           mkdir -p src services components scanner
-
+          npm install --legacy-peer-deps
+          mkdir -p src services components scanner
           [ -f "main.tsx" ] && [ ! -f "src/main.tsx" ] && cp main.tsx src/main.tsx
           [ -f "App.tsx" ] && [ ! -f "src/App.tsx" ] && cp App.tsx src/App.tsx
-          [ -f "billingService.ts" ] && cp billingService.ts services/billingService.ts
-          [ -f "adService.ts" ] && cp adService.ts services/adService.ts
-          
-          
-          [ -f "scannerEngine.ts" ] && cp scannerEngine.ts scanner/scannerEngine.ts
-
+          [ -f "billingService.ts" ] && [ ! -f "services/billingService.ts" ] && cp billingService.ts services/billingService.ts
+          [ -f "adService.ts" ] && [ ! -f "services/adService.ts" ] && cp adService.ts services/adService.ts
+          [ -f "scannerEngine.ts" ] && [ ! -f "scanner/scannerEngine.ts" ] && cp scannerEngine.ts scanner/scannerEngine.ts
           mkdir -p src/components components
           cat << 'EOF' > src/components/BannerAdSlot.tsx
           import React from 'react';
@@ -51,18 +49,17 @@ steps:
           export default BannerAdSlot;
           EOF
           cp src/components/BannerAdSlot.tsx components/BannerAdSlot.tsx
-
           npm run build
-          - name: Setup Capacitor Android
-      run: |
-        npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
-        if [ ! -d "android" ]; then
-          npx cap init "VEXOR Image Resizer" "com.vexor.imageresizer" --web-dir=dist
-          rm -f capacitor.config.ts capacitor.config.mts capacitor.config.cts
-          npx cap add android
-        fi
-        npx cap sync android
-        
+
+      - name: Setup Capacitor Android
+        run: |
+          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
+          if [ ! -d "android" ]; then
+            npx cap init "VEXOR Image Resizer" "com.vexor.imageresizer" --web-dir=dist
+            rm -f capacitor.config.ts capacitor.config.mts capacitor.config.cts
+            npx cap add android
+          fi
+          npx cap sync android
 
       - name: Decode Keystore and configure release signing
         env:
@@ -71,20 +68,19 @@ steps:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          mkdir -p android/app 
-        
-              printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/vexor-upload-key.jks
-                cat << 'EOF' > android/sign.cjs
+          mkdir -p android/app
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/vexor-upload-key.jks
+          cat << 'EOF' > android/sign.cjs
           const fs = require("fs");
           const p = "android/app/build.gradle";
           let g = fs.readFileSync(p, "utf8");
           const block = [
             "    signingConfigs {",
             "        release {",
-            "            storeFile file(\"vexor-upload-key.jks\")",
-            "            storePassword System.getenv(\"KEYSTORE_PASSWORD\")",
-            "            keyAlias System.getenv(\"KEY_ALIAS\")",
-            "            keyPassword System.getenv(\"KEY_PASSWORD\")",
+            "            storeFile file('vexor-upload-key.jks')",
+            "            storePassword System.getenv('KEYSTORE_PASSWORD')",
+            "            keyAlias System.getenv('KEY_ALIAS')",
+            "            keyPassword System.getenv('KEY_PASSWORD')",
             "        }",
             "    }"
           ].join("\n");
@@ -93,13 +89,13 @@ steps:
           }
           g = g.replace(
             /(buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?)(\n\s*\})/,
-            "$1\n            signingConfig signingConfigs.release$2"
+            "$1\n                signingConfig signingConfigs.release$2"
           );
           fs.writeFileSync(p, g, "utf8");
           EOF
           node android/sign.cjs
 
-        - name: Build Android App Bundle (AAB)
+      - name: Build Android App Bundle (AAB)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -117,7 +113,6 @@ steps:
             }
           '
           ./gradlew bundleRelease
-          
 
       - name: Upload AAB Artifact
         uses: actions/upload-artifact@v4
