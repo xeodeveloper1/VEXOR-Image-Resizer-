@@ -75,7 +75,7 @@ jobs:
           mkdir -p android/app 
         
               printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/vexor-upload-key.jks
-                cat << 'EOF' > android/sign.js
+                cat << 'EOF' > android/sign.cjs
           const fs = require("fs");
           const p = "android/app/build.gradle";
           let g = fs.readFileSync(p, "utf8");
@@ -98,7 +98,7 @@ jobs:
           );
           fs.writeFileSync(p, g, "utf8");
           EOF
-          node android/sign.js
+          node android/sign.cjs
 
       - name: Build Android App Bundle (AAB)
         env:
