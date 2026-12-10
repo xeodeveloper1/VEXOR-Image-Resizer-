@@ -78,9 +78,12 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/vexor-upload-key.jks
           cat << 'EOF' > android/sign.cjs
           const fs = require("fs");
+          const path = require("path");
           const p = "android/app/build.gradle";
           let g = fs.readFileSync(p, "utf8");
-          g = g.replace(/applicationId\s+"[^"]+"/, 'applicationId "com.xeodeveloper.vexorimageresizer"');
+          const pkg = "com.xeodeveloper.vexorimageresizer";
+          g = g.replace(/namespace\s+"[^"]+"/, `namespace "${pkg}"`);
+          g = g.replace(/applicationId\s+"[^"]+"/, `applicationId "${pkg}"`);
           g = g.replace(/minSdkVersion\s+\d+/, "minSdkVersion 24");
           g = g.replace(/versionCode\s+\d+/, "versionCode 21");
           g = g.replace(/versionName\s+"[^"]+"/, 'versionName "2.1"');
@@ -91,6 +94,25 @@ jobs:
             v = v.replace(/minSdkVersion\s*=\s*\d+/, "minSdkVersion = 24");
             fs.writeFileSync(vPath, v, "utf8");
           }
+
+          const javaRoot = "android/app/src/main/java";
+          const targetDir = path.join(javaRoot, ...pkg.split("."));
+          fs.mkdirSync(targetDir, { recursive: true });
+
+          function moveActivities(dir) {
+            if (!fs.existsSync(dir)) return;
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                moveActivities(full);
+              } else if (entry.name.startsWith("MainActivity.")) {
+                let code = fs.readFileSync(full, "utf8");
+                code = code.replace(/^package\s+[^\s;]+;?/m, `package ${pkg};`);
+                fs.writeFileSync(path.join(targetDir, entry.name), code, "utf8");
+              }
+            }
+          }
+          moveActivities(javaRoot);
 
           const block = [
             "    signingConfigs {",
