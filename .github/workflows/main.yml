@@ -79,11 +79,18 @@ jobs:
           cat << 'EOF' > android/sign.cjs
           const fs = require("fs");
           const p = "android/app/build.gradle";
-          let g = fs.readFileSync(p, "utf8"); 
+          let g = fs.readFileSync(p, "utf8");
           g = g.replace(/minSdkVersion\s+\d+/, "minSdkVersion 24");
-
           g = g.replace(/versionCode\s+\d+/, "versionCode 21");
           g = g.replace(/versionName\s+"[^"]+"/, 'versionName "2.1"');
+
+          const vPath = "android/variables.gradle";
+          if (fs.existsSync(vPath)) {
+            let v = fs.readFileSync(vPath, "utf8");
+            v = v.replace(/minSdkVersion\s*=\s*\d+/, "minSdkVersion = 24");
+            fs.writeFileSync(vPath, v, "utf8");
+          }
+
           const block = [
             "    signingConfigs {",
             "        release {",
