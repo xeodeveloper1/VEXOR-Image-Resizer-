@@ -102,20 +102,25 @@ steps:
           EOF
           node android/sign.cjs
 
-      - name: Build Android App Bundle (AAB)
+        - name: Build Android App Bundle (AAB)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           cd android
-          chmod +x gradlew 
-          cat << 'EOF' >> app/build.gradle
-          configurations.all {
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
-  EOF
- ./gradlew bundleRelease
+          chmod +x gradlew
+          node -e '
+            const fs = require("fs");
+            const p = "app/build.gradle";
+            let content = fs.readFileSync(p, "utf8");
+            const snippet = `\nconfigurations.all {\n    exclude group: '\''org.jetbrains.kotlin'\'', module: '\''kotlin-stdlib-jdk7'\''\n    exclude group: '\''org.jetbrains.kotlin'\'', module: '\''kotlin-stdlib-jdk8'\''\n}\n`;
+            if (!content.includes("exclude group: '\''org.jetbrains.kotlin'\''")) {
+              fs.writeFileSync(p, content + snippet, "utf8");
+            }
+          '
+          ./gradlew bundleRelease
+          
 
       - name: Upload AAB Artifact
         uses: actions/upload-artifact@v4
