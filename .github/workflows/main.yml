@@ -53,16 +53,12 @@ steps:
           cp src/components/BannerAdSlot.tsx components/BannerAdSlot.tsx
 
           npm run build
-
       - name: Setup Capacitor Android
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           if [ ! -d "android" ]; then
             npx cap init "VEXOR Image Resizer" "com.vexor.imageresizer" --web-dir=dist
-                    rm -f capacitor.config.ts capacitor.config.mts capacitor.config.cts
-          node -e 'const fs = require("fs"); fs.writeFileSync("capacitor.config.json", JSON.stringify({ appId: "com.vexor.imageresizer", appName: "VEXOR Image Resizer", webDir: "dist" }, null, 2));'
-          
-
+            rm -f capacitor.config.ts capacitor.config.mts capacitor.config.cts
             npx cap add android
           fi
           npx cap sync android
