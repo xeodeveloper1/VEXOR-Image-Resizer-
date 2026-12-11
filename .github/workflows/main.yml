@@ -42,13 +42,48 @@ jobs:
           cat << 'EOF' > src/components/BannerAdSlot.tsx
           import React from 'react';
 
-          export const BannerAdSlot: React.FC<{ className?: string }> = ({ className = '' }) => {
+          export const BannerAdSlot: React.FC<{ className?: string }> = ({ className }) => {
             return null;
           };
 
           export default BannerAdSlot;
           EOF
           cp src/components/BannerAdSlot.tsx components/BannerAdSlot.tsx
+          mkdir -p src
+          [ -f "index.css" ] && [ ! -f "src/index.css" ] && cp index.css src/index.css
+          cat << 'EOF' >> src/index.css
+
+/* Clean mobile UI without outer frame or test banner */
+[class*="mockup"],
+[class*="device-frame"],
+[class*="phone-frame"],
+[class*="bezel"],
+[class*="full-screen-toggle"],
+[id*="test-banner"],
+[class*="test-banner"] {
+  display: none !important;
+}
+
+html,
+body,
+#root {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow-x: hidden !important;
+}
+
+/* Keep action buttons clearly visible and easy to reach */
+button[type="submit"],
+[class*="execute"],
+[class*="action-bar"],
+[class*="bottom-actions"] {
+  position: sticky;
+  bottom: 12px;
+  z-index: 30;
+}
+EOF
           npm run build
 
       - name: Setup Capacitor Android
@@ -57,12 +92,12 @@ jobs:
           if [ ! -d "android" ]; then
             rm -f capacitor.config.ts capacitor.config.mts capacitor.config.cts
             cat << 'EOF' > capacitor.config.json
-          {
-            "appId": "com.xeodeveloper.vexorimageresizer",
-            "appName": "VEXOR Image Resizer",
-            "webDir": "dist"
-          }
-          EOF
+            {
+              "appId": "com.xeodeveloper.vexorimageresizer",
+              "appName": "VEXOR Image Resizer",
+              "webDir": "dist"
+            }
+            EOF
             npx cap add android
           fi
           npx cap sync android
@@ -75,105 +110,44 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           mkdir -p android/app
-          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/vexor-upload-key.jks
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/release.keystore
           cat << 'EOF' > android/sign.cjs
           const fs = require("fs");
           const path = require("path");
           const p = "android/app/build.gradle";
           let g = fs.readFileSync(p, "utf8");
           const pkg = "com.xeodeveloper.vexorimageresizer";
-          g = g.replace(/namespace\s+"[^"]+"/, `namespace "${pkg}"`);
-          g = g.replace(/applicationId\s+"[^"]+"/, `applicationId "${pkg}"`);
+          g = g.replace(/namespace\s+['"][^'"]+['"]/, `namespace "${pkg}"`);
+          g = g.replace(/applicationId\s+['"][^'"]+['"]/, `applicationId "${pkg}"`);
           g = g.replace(/minSdkVersion\s+\d+/, "minSdkVersion 24");
-          g = g.replace(/compileSdk\s+\d+/, "compileSdk 36");
-          g = g.replace(/compileSdkVersion\s+\d+/, "compileSdkVersion 36");
-          g = g.replace(/targetSdk\s+\d+/, "targetSdk 36");
           g = g.replace(/targetSdkVersion\s+\d+/, "targetSdkVersion 36");
-          g = g.replace(/versionCode\s+\d+/, "versionCode 22");
-          g = g.replace(/versionName\s+"[^"]+"/, 'versionName "2.1"');
-
-          const vPath = "android/variables.gradle";
-          if (fs.existsSync(vPath)) {
-            let v = fs.readFileSync(vPath, "utf8");
-            v = v.replace(/minSdkVersion\s*=\s*\d+/, "minSdkVersion = 24");
-            v = v.replace(/compileSdkVersion\s*=\s*\d+/, "compileSdkVersion = 36");
-            v = v.replace(/targetSdkVersion\s*=\s*\d+/, "targetSdkVersion = 36");
-            fs.writeFileSync(vPath, v, "utf8");
-          }
-
-          const mPath = "android/app/src/main/AndroidManifest.xml";
-          if (fs.existsSync(mPath)) {
-            let m = fs.readFileSync(mPath, "utf8");
-            if (!m.includes("com.google.android.gms.permission.AD_ID")) {
-              m = m.replace(
-                /<manifest([^>]*)>/,
-                '<manifest$1>\n    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />'
-              );
-              fs.writeFileSync(mPath, m, "utf8");
+          const signingBlock = `
+          signingConfigs {
+            release {
+              storeFile file("release.keystore")
+              storePassword System.getenv("KEYSTORE_PASSWORD")
+              keyAlias System.getenv("KEY_ALIAS")
+              keyPassword System.getenv("KEY_PASSWORD")
             }
           }
-
-          const javaRoot = "android/app/src/main/java";
-          const targetDir = path.join(javaRoot, ...pkg.split("."));
-          fs.mkdirSync(targetDir, { recursive: true });
-
-          function moveActivities(dir) {
-            if (!fs.existsSync(dir)) return;
-            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-              const full = path.join(dir, entry.name);
-              if (entry.isDirectory()) {
-                moveActivities(full);
-              } else if (entry.name.startsWith("MainActivity.")) {
-                let code = fs.readFileSync(full, "utf8");
-                code = code.replace(/^package\s+[^\s;]+;?/m, `package ${pkg};`);
-                fs.writeFileSync(path.join(targetDir, entry.name), code, "utf8");
-              }
-            }
-          }
-          moveActivities(javaRoot);
-
-          const block = [
-            "    signingConfigs {",
-            "        release {",
-            "            storeFile file('vexor-upload-key.jks')",
-            "            storePassword System.getenv('KEYSTORE_PASSWORD')",
-            "            keyAlias System.getenv('KEY_ALIAS')",
-            "            keyPassword System.getenv('KEY_PASSWORD')",
-            "        }",
-            "    }"
-          ].join("\n");
-          if (!g.includes("signingConfigs {")) {
-            g = g.replace(/buildTypes\s*\{/, block + "\n\n    buildTypes {");
+          `;
+          if (!g.includes("signingConfigs")) {
+            g = g.replace(/buildTypes\s*\{/, `${signingBlock}\nbuildTypes {`);
           }
           g = g.replace(
-            /(buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?)(\n\s*\})/,
-            "$1\n                signingConfig signingConfigs.release$2"
+            /buildTypes\s*\{[\s\S]*?release\s*\{/,
+            (match) => `${match}\n      signingConfig signingConfigs.release`
           );
           fs.writeFileSync(p, g, "utf8");
           EOF
           node android/sign.cjs
 
-      - name: Build Android App Bundle (AAB)
+      - name: Build release AAB
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           cd android
-          chmod +x gradlew
-          node -e '
-            const fs = require("fs");
-            const p = "app/build.gradle";
-            let content = fs.readFileSync(p, "utf8");
-            const snippet = `\nconfigurations.all {\n    exclude group: '\''org.jetbrains.kotlin'\'', module: '\''kotlin-stdlib-jdk7'\''\n    exclude group: '\''org.jetbrains.kotlin'\'', module: '\''kotlin-stdlib-jdk8'\''\n}\n`;
-            if (!content.includes("exclude group: '\''org.jetbrains.kotlin'\''")) {
-              fs.writeFileSync(p, content + snippet, "utf8");
-            }
-          '
           ./gradlew bundleRelease
-
-      - name: Upload AAB Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: vexor-release-aab
-          path: android/app/build/outputs/bundle/release/*.aab
+          
