@@ -42,7 +42,7 @@ jobs:
           cat << 'EOF' > src/components/BannerAdSlot.tsx
           import React from 'react';
 
-          export const BannerAdSlot: React.FC<{ className?: string }> = ({ className }) => {
+          export const BannerAdSlot: React.FC<{ className?: string }> = () => {
             return null;
           };
 
@@ -52,38 +52,35 @@ jobs:
           mkdir -p src
           [ -f "index.css" ] && [ ! -f "src/index.css" ] && cp index.css src/index.css
           cat << 'EOF' >> src/index.css
+          [class*="mockup"],
+          [class*="device-frame"],
+          [class*="phone-frame"],
+          [class*="bezel"],
+          [class*="full-screen-toggle"],
+          [id*="test-banner"],
+          [class*="test-banner"] {
+            display: none !important;
+          }
 
-/* Clean mobile UI without outer frame or test banner */
-[class*="mockup"],
-[class*="device-frame"],
-[class*="phone-frame"],
-[class*="bezel"],
-[class*="full-screen-toggle"],
-[id*="test-banner"],
-[class*="test-banner"] {
-  display: none !important;
-}
+          html,
+          body,
+          #root {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow-x: hidden !important;
+          }
 
-html,
-body,
-#root {
-  width: 100% !important;
-  max-width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow-x: hidden !important;
-}
-
-/* Keep action buttons clearly visible and easy to reach */
-button[type="submit"],
-[class*="execute"],
-[class*="action-bar"],
-[class*="bottom-actions"] {
-  position: sticky;
-  bottom: 12px;
-  z-index: 30;
-}
-EOF
+          button[type="submit"],
+          [class*="execute"],
+          [class*="action-bar"],
+          [class*="bottom-actions"] {
+            position: sticky;
+            bottom: 12px;
+            z-index: 30;
+          }
+          EOF
           npm run build
 
       - name: Setup Capacitor Android
